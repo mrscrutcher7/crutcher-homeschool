@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 20px; color: #243447; }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .header { background: #16264a; padding: 26px 24px; border-radius: 16px; text-align: center; color: #ffffff; }
+    .eyebrow { font-size: 12px; font-weight: bold; letter-spacing: 2.5px; color: #f4c95d; text-transform: uppercase; }
+    .title { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; margin: 10px 0 4px 0; }
+    .pinBox { background: #ffffff; border: 1px solid #dce5ef; border-radius: 12px; padding: 24px; margin-top: 20px; text-align: center; }
+    .pinBox input { font-size: 22px; padding: 10px; width: 180px; text-align: center; border: 1px solid #c9def5; border-radius: 8px; letter-spacing: 6px; }
+    .btn { border: none; border-radius: 10px; padding: 12px 20px; font-size: 15px; font-weight: bold; color: #ffffff; cursor: pointer; }
+    .btnBlue { background: #2457a7; }
+    .btnGreen { background: #2e8b57; }
+    .btnOrange { background: #e07b00; }
+    .btnGhost { background: #ffffff; color: #2457a7; border: 1px solid #c9def5; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+    .navDate { font-weight: bold; font-size: 17px; text-align: center; flex: 1; }
+    .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+    .chip { background: #ffffff; border: 1px solid #c9def5; border-radius: 20px; padding: 7px 16px; font-size: 14px; cursor: pointer; color: #2457a7; }
+    .chip.active { background: #2457a7; color: #ffffff; }
+    .tiles { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .tile { flex: 1; min-width: 130px; background: #ffffff; border: 1px solid #dce5ef; border-radius: 12px; padding: 14px; text-align: center; }
+    .tileNum { font-size: 32px; font-weight: bold; }
+    .tileLabel { font-size: 12px; color: #657789; margin-top: 2px; }
+    .card { background: #ffffff; border: 1px solid #dce5ef; border-radius: 12px; padding: 18px; margin-top: 16px; }
+    .cardTop { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+    .who { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #657789; text-transform: uppercase; }
+    .courseLabel { font-size: 17px; font-weight: bold; color: #2457a7; margin-top: 2px; }
+    .assignmentText { font-size: 15px; margin-top: 3px; }
+    .pill { display: inline-block; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: bold; }
+    .pSubmitted { background: #eaf8ef; color: #28784b; }
+    .pOpened { background: #fff6d9; color: #7a5a00; }
+    .pNot { background: #fff0f0; color: #b71c1c; }
+    .pDone { background: #28784b; color: #ffffff; }
+    .pRedo { background: #e07b00; color: #ffffff; }
+    .pResub { background: #2457a7; color: #ffffff; }
+    .meta { margin-top: 10px; font-size: 13px; color: #657789; line-height: 1.6; }
+    .flag { display: inline-block; background: #fff6d9; color: #7a5a00; border: 1px solid #f1dca0; border-radius: 6px; padding: 3px 8px; font-size: 12px; margin: 6px 6px 0 0; }
+    .answer { background: #f7f9fc; border: 1px solid #dce5ef; border-radius: 8px; padding: 12px; margin-top: 12px; white-space: pre-wrap; font-size: 15px; line-height: 1.5; }
+    .noAnswer { margin-top: 12px; color: #b71c1c; font-size: 14px; }
+    .review { margin-top: 14px; }
+    .scoreInput { margin-top: 8px; }
+    .review input { width: 100%; border: 1px solid #c9def5; border-radius: 8px; padding: 10px; font-size: 14px; }
+    .reviewBtns { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .msg { margin-top: 8px; font-size: 13px; min-height: 18px; color: #28784b; font-weight: bold; }
+    .err { color: #b71c1c; }
+    .openLink { color: #2457a7; font-size: 13px; }
+    .empty { text-align: center; color: #657789; margin-top: 30px; }
+    .loading { text-align: center; margin-top: 30px; color: #657789; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="eyebrow">Crutcher Homeschool Academy</div>
+      <div class="title">Parent Review</div>
+    </div>
+
+    <div id="pinScreen" class="pinBox">
+      <div style="margin-bottom:12px;font-weight:bold;">Enter your PIN</div>
+      <input type="password" id="pinInput" inputmode="numeric" autocomplete="off">
+      <div style="margin-top:14px;"><button class="btn btnBlue" onclick="unlock()">Open</button></div>
+      <div id="pinMsg" class="msg err"></div>
+    </div>
+
+    <div id="dayScreen" style="display:none;">
+      <div class="nav">
+        <button class="btn btnGhost" id="prevBtn">&larr;</button>
+        <div class="navDate" id="navDate"></div>
+        <button class="btn btnGhost" id="nextBtn">&rarr;</button>
+      </div>
+      <div style="text-align:center;margin-top:8px;"><button class="btn btnGhost" id="todayBtn">Jump to today</button></div>
+      <div class="chips" id="chips"></div>
+      <div class="tiles" id="tiles"></div>
+      <div id="cards"></div>
+    </div>
+
+    <div id="loadingScreen" class="loading" style="display:none;">Loading...</div>
+  </div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbza-BDQZuJZjiPLOfPlWdKAU3rbfOD07_FNjdw5qxGL7sMcQVy2AhFW5XfzeFlVAtZ5/exec';
+    (function () {
+      function make(ok, fail) {
+        return new Proxy({}, {
+          get: function (t, name) {
+            if (name === 'withSuccessHandler') { return function (f) { return make(f, fail); }; }
+            if (name === 'withFailureHandler') { return function (f) { return make(ok, f); }; }
+            return function () {
+              var args = Array.prototype.slice.call(arguments);
+              fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: args }) })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { if (j.error) { throw new Error(j.error); } if (ok) { ok(j.result); } })
+                .catch(function (e) { if (fail) { fail(e); } });
+            };
+          }
+        });
+      }
+      window.google = { script: { run: make(null, null) } };
+    })();
+  </script>
+  <script>
+    var pin = '';
+    var dayData = null;
+    var filter = 'All';
+
+    function $(id) { return document.getElementById(id); }
+
+    function make(tag, cls, text) {
+      var node = document.createElement(tag);
+      if (cls) { node.className = cls; }
+      if (text !== undefined) { node.textContent = text; }
+      return node;
+    }
+
+    function show(id) {
+      ['pinScreen', 'dayScreen', 'loadingScreen'].forEach(function (s) {
+        $(s).style.display = (s === id) ? 'block' : 'none';
+      });
+    }
+
+    $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { unlock(); } });
+
+    function unlock() {
+      var attempt = $('pinInput').value;
+      google.script.run
+        .withSuccessHandler(function (ok) {
+          if (!ok) { $('pinMsg').textContent = 'That PIN is not right.'; return; }
+          pin = attempt;
+          loadDay('');
+        })
+        .withFailureHandler(function () { $('pinMsg').textContent = 'Something went wrong. Try again.'; })
+        .checkPin(attempt);
+    }
+
+    function loadDay(key) {
+      show('loadingScreen');
+      google.script.run
+        .withSuccessHandler(function (data) { dayData = data; render(); })
+        .withFailureHandler(function () { $('loadingScreen').textContent = 'Could not load. Refresh and try again.'; })
+        .getReviewDay(pin, key);
+    }
+
+    function students() {
+      var seen = [];
+      dayData.items.forEach(function (i) { if (seen.indexOf(i.student) === -1) { seen.push(i.student); } });
+      return seen;
+    }
+
+    function render() {
+      $('navDate').textContent = dayData.dateDisplay;
+      $('prevBtn').onclick = function () { loadDay(dayData.prevKey); };
+      $('nextBtn').onclick = function () { loadDay(dayData.nextKey); };
+      $('todayBtn').onclick = function () { loadDay(''); };
+      $('todayBtn').style.display = dayData.isToday ? 'none' : 'inline-block';
+
+      var chips = $('chips');
+      chips.innerHTML = '';
+      ['All'].concat(students()).forEach(function (name) {
+        var chip = make('div', 'chip' + (filter === name ? ' active' : ''), name === 'All' ? 'Everyone' : name.split(' ')[0]);
+        chip.onclick = function () { filter = name; render(); };
+        chips.appendChild(chip);
+      });
+      if (filter !== 'All' && students().indexOf(filter) === -1) { filter = 'All'; }
+
+      var visible = dayData.items.filter(function (i) { return filter === 'All' || i.student === filter; });
+      renderTiles(visible);
+
+      var cards = $('cards');
+      cards.innerHTML = '';
+      if (!visible.length) { cards.appendChild(make('div', 'empty', 'No Easy Peasy lessons were assigned this day.')); }
+      visible.forEach(function (item) { cards.appendChild(buildCard(item)); });
+      show('dayScreen');
+    }
+
+    function renderTiles(visible) {
+      var count = function (fn) { return visible.filter(fn).length; };
+      var tiles = $('tiles');
+      tiles.innerHTML = '';
+      [
+        ['Submitted', count(function (i) { return i.state === 'submitted'; }), '#28784b'],
+        ['Opened, not submitted', count(function (i) { return i.state === 'opened'; }), '#7a5a00'],
+        ['Not started', count(function (i) { return i.state === 'notStarted'; }), '#b71c1c'],
+        ['Waiting for your review', count(function (i) { return i.state === 'submitted' && i.status !== 'Done' && i.status !== 'Redo'; }), '#2457a7']
+      ].forEach(function (t) {
+        var tile = make('div', 'tile');
+        var num = make('div', 'tileNum', String(t[1]));
+        num.style.color = t[2];
+        tile.appendChild(num);
+        tile.appendChild(make('div', 'tileLabel', t[0]));
+        tiles.appendChild(tile);
+      });
+    }
+
+    function buildCard(item) {
+      var card = make('div', 'card');
+      var top = make('div', 'cardTop');
+      var left = make('div');
+      left.appendChild(make('div', 'who', item.student.split(' ')[0]));
+      left.appendChild(make('div', 'courseLabel', item.course));
+      left.appendChild(make('div', 'assignmentText', item.assignment));
+      top.appendChild(left);
+
+      var pills = make('div');
+      var stateText = item.state === 'submitted' ? 'Submitted' : item.state === 'opened' ? 'Opened, not submitted' : 'Not started';
+      var stateClass = item.state === 'submitted' ? 'pSubmitted' : item.state === 'opened' ? 'pOpened' : 'pNot';
+      pills.appendChild(make('span', 'pill ' + stateClass, stateText));
+      if (item.status === 'Done') { pills.appendChild(make('span', 'pill pDone', item.grading === 'Graded' ? ' Done and graded' : ' Done')); }
+      if (item.status === 'Redo') { pills.appendChild(make('span', 'pill pRedo', ' Redo sent')); }
+      if (item.status === 'Resubmitted') { pills.appendChild(make('span', 'pill pResub', ' Resubmitted')); }
+      pills.childNodes.forEach(function (p, idx) { if (idx > 0) { p.style.marginLeft = '6px'; } });
+      top.appendChild(pills);
+      card.appendChild(top);
+
+      var meta = [];
+      if (item.openedAt) { meta.push('Opened ' + item.openedAt); }
+      if (item.answeredAt) { meta.push('Submitted ' + item.answeredAt); }
+      if (item.minutes !== null) { meta.push(item.minutes + ' min after opening'); }
+      if (meta.length) { card.appendChild(make('div', 'meta', meta.join('  •  '))); }
+
+      if (item.link && /^https?:\/\//i.test(item.link)) {
+        var link = make('a', 'openLink', 'Open the lesson');
+        link.href = item.link;
+        link.target = '_blank';
+        var wrap = make('div', 'meta');
+        wrap.appendChild(link);
+        card.appendChild(wrap);
+      }
+
+      if (item.flags.length) {
+        var flagRow = make('div');
+        item.flags.forEach(function (f) { flagRow.appendChild(make('span', 'flag', f)); });
+        card.appendChild(flagRow);
+      }
+
+      if (item.answer) {
+        card.appendChild(make('div', 'answer', item.answer));
+      } else {
+        card.appendChild(make('div', 'noAnswer', 'Nothing submitted yet.'));
+      }
+
+      if (item.answer) {
+        var review = make('div', 'review');
+        var comment = make('input');
+        comment.type = 'text';
+        comment.placeholder = 'Comment for ' + item.student.split(' ')[0] + ' (optional)';
+        comment.value = item.comment;
+        review.appendChild(comment);
+
+        var score = make('input', 'scoreInput');
+        score.type = 'number';
+        score.min = '0';
+        score.max = '100';
+        score.placeholder = 'Score out of 100 (optional, sends to the Gradebook)';
+        review.appendChild(score);
+
+        var btns = make('div', 'reviewBtns');
+        var done = make('button', 'btn btnGreen', 'Mark done');
+        var redo = make('button', 'btn btnOrange', 'Ask for a redo');
+        var msg = make('div', 'msg');
+        done.onclick = function () { saveReview(item, 'Done', comment.value, msg, done, redo, score.value); };
+        redo.onclick = function () { saveReview(item, 'Redo', comment.value, msg, done, redo, ''); };
+        btns.appendChild(done);
+        btns.appendChild(redo);
+        review.appendChild(btns);
+        review.appendChild(msg);
+        card.appendChild(review);
+      }
+
+      return card;
+    }
+
+    function saveReview(item, status, comment, msg, doneBtn, redoBtn, score) {
+      doneBtn.disabled = true;
+      redoBtn.disabled = true;
+      msg.className = 'msg';
+      msg.textContent = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          doneBtn.disabled = false;
+          redoBtn.disabled = false;
+          if (!res.ok) { msg.className = 'msg err'; msg.textContent = res.message; return; }
+          item.status = status;
+          item.comment = comment;
+          if (status === 'Done') {
+            if (res.graded) {
+              item.grading = 'Graded';
+              msg.textContent = 'Marked done and graded ' + res.points + '/100.' +
+                (res.gradebook === 'skipped' ? ' The Gradebook row could not be written, so enter it there by hand.' : ' Gradebook ' + res.gradebook + '.');
+            } else {
+              msg.textContent = 'Marked done.';
+            }
+          } else {
+            msg.textContent = res.emailed ? 'Redo requested and emailed.' : 'Redo requested. The email could not be sent.';
+          }
+        })
+        .withFailureHandler(function () {
+          doneBtn.disabled = false;
+          redoBtn.disabled = false;
+          msg.className = 'msg err';
+          msg.textContent = 'Could not save. Try again.';
+        })
+        .saveReview(pin, item.id, status, comment, score);
+    }
+  </script>
+</body>
+</html>
