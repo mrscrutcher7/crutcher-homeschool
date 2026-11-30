@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My School Day</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 16px; color: #243447; }
+.wrap { max-width: 720px; margin: 0 auto; }
+.header { background: #16264a; padding: 24px 20px; border-radius: 16px; text-align: center; color: #fff; }
+.eyebrow { font-size: 12px; font-weight: bold; letter-spacing: 2.5px; color: #f4c95d; text-transform: uppercase; }
+.title { font-family: Georgia, serif; font-size: 28px; margin: 8px 0 4px; }
+.sub { color: #f4c95d; font-weight: bold; font-size: 15px; }
+.hours { background: #fff; border: 1px solid #dce5ef; border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
+.hoursTop { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; color: #294e70; }
+.bar { height: 12px; background: #e6edf5; border-radius: 8px; margin-top: 8px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: #2e8b57; border-radius: 8px; transition: width .6s; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { font-size: 12px; font-weight: bold; padding: 5px 9px; border-radius: 14px; background: #e6edf5; color: #5b7088; }
+.chip.done { background: #eaf8ef; color: #28784b; }
+.chip.now { background: #2457a7; color: #fff; }
+.card { background: #fff; border: 1px solid #dce5ef; border-radius: 14px; padding: 20px; margin-top: 16px; }
+.course { font-size: 22px; font-weight: bold; color: #2457a7; }
+.assign { font-size: 16px; margin-top: 6px; line-height: 1.4; }
+.bigBtn { display: block; width: 100%; border: none; border-radius: 12px; padding: 16px; font-size: 18px; font-weight: bold; margin-top: 16px; cursor: pointer; color: #fff; background: #2e8b57; }
+.bigBtn.blue { background: #2457a7; }
+.bigBtn:disabled { opacity: .45; cursor: not-allowed; }
+.linkBtn { display: inline-block; margin-top: 12px; background: #2457a7; color: #fff; text-decoration: none; font-weight: bold; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
+.timer { font-size: 36px; font-weight: bold; text-align: center; color: #16264a; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.timerLabel { text-align: center; font-size: 13px; color: #657789; }
+iframe { width: 100%; height: 520px; border: 1px solid #c9def5; border-radius: 10px; margin-top: 14px; background: #fff; }
+.prompt { margin-top: 16px; font-size: 15px; font-weight: bold; color: #294e70; }
+textarea { width: 100%; margin-top: 8px; border: 1px solid #c9def5; border-radius: 8px; padding: 10px; font-size: 15px; font-family: Arial, sans-serif; min-height: 110px; resize: vertical; }
+.hint { font-size: 12px; color: #657789; margin-top: 4px; }
+.msg { margin-top: 10px; font-size: 14px; min-height: 18px; }
+.warn { color: #b71c1c; }
+.good { color: #28784b; font-weight: bold; }
+.banner { border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-size: 14px; line-height: 1.45; }
+.redo { background: #fff0f0; border: 1px solid #f2b8b8; color: #7f1d1d; }
+.movie { background: #fff6d9; border: 1px solid #f0dc9b; color: #7a5a00; }
+.celebrate { background: #eaf8ef; border: 1px solid #c7e8d3; color: #28784b; font-weight: bold; }
+.breakCard { text-align: center; background: #fdf3e3; border-color: #f4d7a0; }
+.breakBig { font-size: 64px; font-weight: bold; color: #8c4b11; font-variant-numeric: tabular-nums; margin: 10px 0; }
+.small { font-size: 12px; color: #657789; text-align: center; margin-top: 22px; }
+.small a, .small span { color: #657789; cursor: pointer; text-decoration: underline; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+td, th { padding: 6px 4px; border-bottom: 1px solid #e6edf5; text-align: left; }
+.love { margin-top: 18px; font-size: 15px; line-height: 1.6; text-align: center; color: #16264a; }
+.pickerRow { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.pickerBtn { flex: 1; min-width: 140px; max-width: 220px; background: #2457a7; color: #fff; border: none; border-radius: 12px; padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; }
+.loading { text-align: center; color: #657789; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="eyebrow">Crutcher Homeschool Academy</div>
+    <div class="title">My School Day</div>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div id="app"><div class="loading">Loading your day...</div></div>
+  <div class="small" id="foot"></div>
+</div>
+
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbza-BDQZuJZjiPLOfPlWdKAU3rbfOD07_FNjdw5qxGL7sMcQVy2AhFW5XfzeFlVAtZ5/exec';
+var SITE = 'https://mrscrutcher7.github.io/crutcher-homeschool/';
+var SCHOOL_MINUTES = 240;
+var BREAK_MIN = 10;
+var LUNCH_MIN = 30;
+var LUNCH_AFTER = 4;
+var MIN_ANSWER = 10;
+
+var MOVIES = {
+  '2026-12-11': { t: "Liberty's Kids: The Boston Tea Party", u: 'https://tubitv.com/tv-shows/200374131' },
+  '2027-01-08': { t: 'Freedom Riders (PBS)', u: 'https://www.pbs.org/video/american-experience-freedom-riders/' },
+  '2027-02-12': { t: 'Hidden Figures', u: 'https://tubitv.com/movies/714361/hidden-figures' },
+  '2027-03-12': { t: 'Apollo 13', u: 'https://tubitv.com/movies/665462/apollo-13' },
+  '2027-04-09': { t: 'The Space Race', u: 'https://www.disneyplus.com/movies/the-space-race/3a25Uh4rEyRl' },
+  '2027-05-14': { t: 'Ruby Bridges', u: 'https://disneyplus.com/movies/ruby-bridges/jMLj7URq8aDA' }
+};
+
+var BREAK_NOTES = [
+  'Stretch, sip some water, and smile. You are doing great! 💛',
+  'Look out a window for a minute. Your brain loves a rest. 🌿',
+  'Grab a snack and move your body. You earned it! 🍎',
+  'Take three deep breaths. In through the nose, out through the mouth. 🌬️',
+  'Do 10 jumping jacks, then sip some water. ⭐'
+];
+
+var student = '';
+var data = null;
+var items = [];
+var idx = 0;
+var offset = 0;
+var tick = null;
+var inBreak = null;
+var busy = false;
+var movieDay = false;
+var movieInfo = null;
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) { n.className = cls; }
+  if (text !== undefined) { n.textContent = text; }
+  return n;
+}
+
+function api(fn, args) {
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ fn: fn, args: args || [] })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.error) { throw new Error(j.error); }
+    return j.result;
+  });
+}
+
+function nowMs() { return Date.now() + offset; }
+
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var m = Math.floor(sec / 60);
+  var s = sec % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function hm(min) {
+  var h = Math.floor(min / 60);
+  var m = Math.round(min % 60);
+  return (h ? h + 'h ' : '') + m + 'm';
+}
+
+function qs(name) {
+  var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+function draftKey(item) { return 'draft_' + item.id; }
+function saveDraft(item, v) { try { localStorage.setItem(draftKey(item), v); } catch (e) {} }
+function readDraft(item) { try { return localStorage.getItem(draftKey(item)) || ''; } catch (e) { return ''; } }
+function clearDraft(item) { try { localStorage.removeItem(draftKey(item)); } catch (e) {} }
+
+function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+
+function start() {
+  student = qs('student');
+  if (student) { student = student.charAt(0).toUpperCase() + student.slice(1).toLowerCase(); }
+  if (student !== 'Faith' && student !== 'Josiah') { showPicker(); return; }
+  load();
+}
+
+function showPicker() {
+  var app = $('app');
+  app.innerHTML = '';
+  var row = el('div', 'pickerRow');
+  ['Faith', 'Josiah'].forEach(function (n) {
+    var b = el('button', 'pickerBtn', "I'm " + n);
+    b.onclick = function () { location.href = SITE + 'today.html?student=' + n; };
+    row.appendChild(b);
+  });
+  app.appendChild(row);
+}
+
+function load() {
+  $('app').innerHTML = '<div class="loading">Loading your day...</div>';
+  api('getToday', [student]).then(function (d) {
+    data = d;
+    offset = d.serverNow - Date.now();
+    items = d.items;
+    var key = d.todayKey || '';
+    movieDay = String(d.dayOfWeek) === '5' && d.dayOfMonth >= 8 && d.dayOfMonth <= 14;
+    movieInfo = MOVIES[key] || null;
+    if (movieDay && items.length > 1) { items = items.slice(0, items.length - 1); }
+    $('sub').textContent = student + ' • ' + d.todayDisplay;
+    $('foot').innerHTML = '';
+    var a = el('a', '', 'Older lessons');
+    a.href = SITE + '?student=' + student;
+    $('foot').appendChild(a);
+    $('foot').appendChild(document.createTextNode('  •  '));
+    var sw = el('span', '', 'Not ' + student + '? Switch');
+    sw.onclick = function () { location.href = SITE + 'today.html'; };
+    $('foot').appendChild(sw);
+
+    if (d.openBreak) {
+      beginBreak(d.openBreak.type, d.openBreak.startedMs, true);
+      return;
+    }
+    gotoCurrent();
+  }).catch(function () {
+    $('app').innerHTML = '';
+    var c = el('div', 'card');
+    c.appendChild(el('div', 'assign', 'Something went wrong loading your day. Check your internet and refresh the page.'));
+    $('app').appendChild(c);
+  });
+}
+
+function currentIndex() {
+  for (var i = 0; i < items.length; i++) { if (!items[i].finished) { return i; } }
+  return items.length;
+}
+
+function gotoCurrent() {
+  stopTick();
+  inBreak = null;
+  idx = currentIndex();
+  render();
+}
+
+function totalWorked() {
+  var t = 0;
+  items.forEach(function (i) { if (i.finished && typeof i.workedMinutes === 'number') { t += i.workedMinutes; } });
+  return t;
+}
+
+function currentRunning() {
+  var it = items[idx];
+  if (it && it.startedMs && !it.finished && !inBreak) { return Math.max(0, (nowMs() - it.startedMs) / 60000); }
+  return 0;
+}
+
+function hoursBox() {
+  var box = el('div', 'hours');
+  var top = el('div', 'hoursTop');
+  var l = el('span', '', 'School time today');
+  var r = el('span', '', '');
+  r.id = 'hoursText';
+  top.appendChild(l); top.appendChild(r);
+  var bar = el('div', 'bar');
+  var f = el('div', 'fill');
+  f.id = 'hoursFill';
+  bar.appendChild(f);
+  box.appendChild(top); box.appendChild(bar);
+  return box;
+}
+
+function updateHours() {
+  var t = totalWorked() + currentRunning();
+  var txt = $('hoursText');
+  var fill = $('hoursFill');
+  if (txt) { txt.textContent = hm(t) + ' of 4h'; }
+  if (fill) { fill.style.width = Math.min(100, (t / SCHOOL_MINUTES) * 100) + '%'; }
+  var cel = $('celebrate');
+  if (cel) { cel.style.display = t >= SCHOOL_MINUTES ? 'block' : 'none'; }
+}
+
+function stepsStrip() {
+  var s = el('div', 'steps');
+  items.forEach(function (it, i) {
+    var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : '') + it.course);
+    s.appendChild(c);
+  });
+  if (movieDay) { s.appendChild(el('div', 'chip', '🎬 Movie')); }
+  return s;
+}
+
+function topBlock() {
+  var frag = document.createDocumentFragment();
+  frag.appendChild(hoursBox());
+  var cel = el('div', 'banner celebrate', '🎉 You hit 4 hours of school today! Anything after this is a bonus. Great work!');
+  cel.id = 'celebrate';
+  cel.style.display = 'none';
+  frag.appendChild(cel);
+  if (movieDay) {
+    frag.appendChild(el('div', 'banner movie', '🎬 MOVIE DAY! Classes are 30 minutes today, and the movie starts after your last class.'));
+  }
+  frag.appendChild(stepsStrip());
+  return frag;
+}
+
+function render() {
+  stopTick();
+  var app = $('app');
+  app.innerHTML = '';
+  app.appendChild(topBlock());
+
+  if (!items.length) {
+    var c0 = el('div', 'card');
+    c0.appendChild(el('div', 'assign', 'No lessons are waiting for you yet. Check back after Mom sets up the day.'));
+    app.appendChild(c0);
+    return;
+  }
+
+  if (idx >= items.length) { renderDone(app); updateHours(); return; }
+
+  var it = items[idx];
+  var card = el('div', 'card');
+  card.appendChild(el('div', 'course', it.course));
+  card.appendChild(el('div', 'assign', it.assignment));
+
+  if (it.review === 'Redo') {
+    card.appendChild(el('div', 'banner redo', 'Mom asked you to take another look' + (it.comment ? ': ' + it.comment : '.')));
+  }
+
+  var hasLink = it.link && /^https?:\/\//i.test(it.link);
+
+  if (!it.startedMs) {
+    var sb = el('button', 'bigBtn', '▶ START ' + it.course.toUpperCase());
+    sb.onclick = function () { doStart(it, hasLink); };
+    card.appendChild(sb);
+    card.appendChild(el('div', 'hint', 'Your timer starts when you press the button.'));
+  } else {
+    var tl = el('div', 'timerLabel', 'Working time');
+    var tm = el('div', 'timer', '00:00');
+    tm.id = 'timer';
+    card.appendChild(tl);
+    card.appendChild(tm);
+
+    if (hasLink) {
+      if (it.easyPeasy) {
+        var fr = document.createElement('iframe');
+        fr.src = it.link;
+        fr.setAttribute('loading', 'lazy');
+        card.appendChild(fr);
+      }
+      var lb = el('a', 'linkBtn', it.easyPeasy ? 'Lesson not showing? Open it in a new tab' : 'OPEN ' + it.course.toUpperCase() + ' AGAIN');
+      lb.href = it.link;
+      lb.target = '_blank';
+      card.appendChild(lb);
+    }
+
+    var promptText = it.easyPeasy && it.prompt ? it.prompt : 'Write 2 or 3 sentences about what you did in ' + it.course + ' today. Which lesson did you finish, what did you learn, and was anything tricky?';
+    card.appendChild(el('div', 'prompt', promptText));
+    var box = el('textarea');
+    box.value = it.answer || readDraft(it);
+    box.addEventListener('input', function () { saveDraft(it, box.value); check(); });
+    card.appendChild(box);
+    card.appendChild(el('div', 'hint', 'You need to fill this in before you can move on to the next subject.'));
+
+    var fb = el('button', 'bigBtn', '✅ Submit and finish ' + it.course);
+    var msg = el('div', 'msg', '');
+    function check() { fb.disabled = busy || box.value.trim().length < MIN_ANSWER; }
+    fb.onclick = function () { doFinish(it, box, fb, msg); };
+    card.appendChild(fb);
+    card.appendChild(msg);
+    check();
+  }
+
+  app.appendChild(card);
+  updateHours();
+
+  tick = setInterval(function () {
+    var t = $('timer');
+    var cur = items[idx];
+    if (t && cur && cur.startedMs) { t.textContent = fmt((nowMs() - cur.startedMs) / 1000); }
+    updateHours();
+  }, 1000);
+}
+
+function doStart(it, hasLink) {
+  if (busy) { return; }
+  it.startedMs = nowMs();
+  if (hasLink && !it.easyPeasy) { window.open(it.link, '_blank'); }
+  render();
+  api('startLesson', [student, it.id]).then(function (res) {
+    if (res && res.ok && res.startedMs) { it.startedMs = res.startedMs; }
+  }).catch(function () {});
+}
+
+function doFinish(it, box, fb, msg) {
+  if (busy) { return; }
+  busy = true;
+  fb.disabled = true;
+  fb.textContent = 'Saving...';
+  msg.className = 'msg';
+  msg.textContent = '';
+  api('submitLesson', [student, it.id, box.value]).then(function (res) {
+    if (!res.ok) { throw new Error(res.message || 'Could not save.'); }
+    return api('finishLesson', [student, it.id]);
+  }).then(function (res) {
+    if (!res.ok) { throw new Error(res.message || 'Could not finish.'); }
+    it.finished = true;
+    it.answer = box.value;
+    it.workedMinutes = res.minutes;
+    it.finishedAt = res.finishedAt;
+    clearDraft(it);
+    busy = false;
+    afterFinish();
+  }).catch(function (e) {
+    busy = false;
+    fb.disabled = false;
+    fb.textContent = '✅ Submit and finish ' + it.course;
+    msg.className = 'msg warn';
+    msg.textContent = (e && e.message ? e.message : 'Could not save.') + ' Your answer is still here. Try again.';
+  });
+}
+
+function afterFinish() {
+  idx = currentIndex();
+  if (idx >= items.length) { render(); return; }
+  var finishedCount = 0;
+  items.forEach(function (i) { if (i.finished) { finishedCount++; } });
+  var lunch = finishedCount === LUNCH_AFTER;
+  var type = lunch ? 'Lunch' : 'Break';
+  var startMs = nowMs();
+  api('startBreak', [student, type]).then(function (r) { if (r && r.startedMs && inBreak) { inBreak.startedMs = r.startedMs; } }).catch(function () {});
+  beginBreak(type, startMs, false);
+}
+
+function beginBreak(type, startedMs, resumed) {
+  stopTick();
+  var isLunch = type === 'Lunch';
+  var len = (isLunch ? LUNCH_MIN : BREAK_MIN) * 60;
+  inBreak = { type: type, startedMs: startedMs, len: len };
+  idx = currentIndex();
+  var app = $('app');
+  app.innerHTML = '';
+  app.appendChild(topBlock());
+  var card = el('div', 'card breakCard');
+  card.appendChild(el('div', 'course', isLunch ? '🍽️ Lunch time!' : '☕ Break time!'));
+  var big = el('div', 'breakBig', fmt(len));
+  big.id = 'breakBig';
+  card.appendChild(big);
+  var note = el('div', 'assign', BREAK_NOTES[Math.floor(Math.random() * BREAK_NOTES.length)]);
+  card.appendChild(note);
+  var nxt = items[idx];
+  var info = el('div', 'hint', nxt ? 'Up next: ' + nxt.course : 'Almost done!');
+  card.appendChild(info);
+  var btn = el('button', 'bigBtn blue', nxt ? "I'm back. Start " + nxt.course : "I'm back");
+  btn.onclick = function () {
+    btn.disabled = true;
+    stopTick();
+    api('endBreak', [student]).catch(function () {});
+    gotoCurrent();
+  };
+  card.appendChild(btn);
+  app.appendChild(card);
+  updateHours();
+  tick = setInterval(function () {
+    var left = inBreak.len - (nowMs() - inBreak.startedMs) / 1000;
+    var b = $('breakBig');
+    if (!b) { return; }
+    if (left > 0) {
+      b.textContent = fmt(left);
+    } else {
+      b.textContent = '00:00';
+      note.textContent = "Break's over! Take a deep breath and let's keep going. You've got this! 💪";
+      b.style.color = '#2e8b57';
+    }
+  }, 1000);
+}
+
+function renderDone(app) {
+  var card = el('div', 'card');
+  card.appendChild(el('div', 'course', '🎉 All done for today, ' + student + '!'));
+  card.appendChild(el('div', 'assign', 'Every subject is finished and saved. Mom can see everything you did.'));
+  var tbl = el('table');
+  var hr = el('tr');
+  ['Subject', 'Minutes'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+  tbl.appendChild(hr);
+  items.forEach(function (it) {
+    var r = el('tr');
+    r.appendChild(el('td', '', it.course));
+    r.appendChild(el('td', '', typeof it.workedMinutes === 'number' ? it.workedMinutes + ' min' : '✓'));
+    tbl.appendChild(r);
+  });
+  card.appendChild(tbl);
+  card.appendChild(el('div', 'assign', 'Total school time: ' + hm(totalWorked())));
+  if (movieDay) {
+    var mb = el('div', 'banner movie', '🍿 MOVIE TIME! ' + (movieInfo ? "Today's movie is " + movieInfo.t + '.' : 'Ask Mom what we are watching today.'));
+    card.appendChild(mb);
+    if (movieInfo) {
+      var ml = el('a', 'linkBtn', 'OPEN TODAY’S MOVIE');
+      ml.href = movieInfo.u;
+      ml.target = '_blank';
+      card.appendChild(ml);
+    }
+  }
+  card.appendChild(el('div', 'love', '“What the mind can believe, it can achieve.” 💛 Be proud of your hard work today.'));
+  app.appendChild(card);
+}
+
+start();
+</script>
+</body>
+</html>
