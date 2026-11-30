@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 20px; color: #243447; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .header { background: #16264a; padding: 30px 24px; border-radius: 16px; text-align: center; color: #ffffff; }
+    .eyebrow { font-size: 12px; font-weight: bold; letter-spacing: 2.5px; color: #f4c95d; text-transform: uppercase; }
+    .title { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; margin: 10px 0 6px 0; }
+    .subtitle { color: #f4c95d; font-weight: bold; font-size: 16px; min-height: 20px; }
+    .pickerRow { display: flex; gap: 14px; margin-top: 28px; justify-content: center; flex-wrap: wrap; }
+    .pickerBtn { flex: 1; min-width: 140px; max-width: 220px; background: #2457a7; color: #ffffff; border: none; border-radius: 12px; padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .note { background: #fff6d9; color: #7a5a00; border-radius: 10px; padding: 14px 18px; margin-top: 22px; font-size: 14px; line-height: 1.5; }
+    .progress { margin-top: 18px; font-weight: bold; color: #2457a7; text-align: center; font-size: 16px; }
+    .card { background: #ffffff; border: 1px solid #dce5ef; border-radius: 12px; padding: 18px; margin-top: 16px; }
+    .dateTag { display: inline-block; background: #fde8c8; color: #8c4b11; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: bold; margin-bottom: 6px; }
+    .courseLabel { font-size: 17px; font-weight: bold; color: #2457a7; }
+    .assignmentText { font-size: 15px; margin-top: 4px; }
+    .openLink { display: inline-block; margin-top: 10px; background: #2457a7; color: #ffffff; text-decoration: none; font-weight: bold; padding: 9px 15px; border-radius: 8px; font-size: 13px; }
+    .banner { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.4; }
+    .redo { background: #fff0f0; border: 1px solid #f2b8b8; color: #7f1d1d; }
+    .done { background: #eaf8ef; border: 1px solid #c7e8d3; color: #28784b; }
+    .prompt { margin-top: 14px; font-size: 14px; font-weight: bold; color: #294e70; }
+    textarea { width: 100%; margin-top: 8px; border: 1px solid #c9def5; border-radius: 8px; padding: 10px; font-size: 15px; font-family: Arial, sans-serif; min-height: 110px; resize: vertical; }
+    textarea:disabled { background: #f4f6f8; color: #657789; }
+    .submitBtn { display: block; width: 100%; background: #2e8b57; color: #ffffff; border: none; border-radius: 10px; padding: 13px; font-size: 16px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+    .submitBtn:disabled { opacity: 0.6; }
+    .status { margin-top: 8px; font-size: 13px; min-height: 18px; }
+    .good { color: #28784b; font-weight: bold; }
+    .warn { color: #b71c1c; }
+    .empty { text-align: center; color: #657789; margin-top: 30px; font-size: 15px; }
+    .switchLink { display: block; text-align: center; margin-top: 22px; color: #657789; font-size: 13px; cursor: pointer; }
+    .loading { text-align: center; margin-top: 30px; color: #657789; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="eyebrow">Crutcher Homeschool Academy</div>
+      <div class="title">Digital Workbook</div>
+      <div class="subtitle" id="headerSubtitle"></div>
+    </div>
+
+    <div id="pickerScreen" style="display:none;">
+      <div class="pickerRow">
+        <button class="pickerBtn" onclick="chooseStudent('Faith')">I'm Faith</button>
+        <button class="pickerBtn" onclick="chooseStudent('Josiah')">I'm Josiah</button>
+      </div>
+    </div>
+
+    <div id="workbookScreen" style="display:none;">
+      <div class="note">
+        Easy Peasy doesn't save your work, so this is where it lives. Open the lesson, do it, then come back here and answer the question under it. If something can't be typed, like a game or a video, describe what you did.
+      </div>
+      <div class="progress" id="progress"></div>
+      <div id="cards"></div>
+      <div class="switchLink" onclick="goBackToPicker()">Not you? Switch student</div>
+    </div>
+
+    <div id="loadingScreen" class="loading">Loading...</div>
+  </div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbza-BDQZuJZjiPLOfPlWdKAU3rbfOD07_FNjdw5qxGL7sMcQVy2AhFW5XfzeFlVAtZ5/exec';
+    (function () {
+      function make(ok, fail) {
+        return new Proxy({}, {
+          get: function (t, name) {
+            if (name === 'withSuccessHandler') { return function (f) { return make(f, fail); }; }
+            if (name === 'withFailureHandler') { return function (f) { return make(ok, f); }; }
+            return function () {
+              var args = Array.prototype.slice.call(arguments);
+              fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: args }) })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { if (j.error) { throw new Error(j.error); } if (ok) { ok(j.result); } })
+                .catch(function (e) { if (fail) { fail(e); } });
+            };
+          }
+        });
+      }
+      window.google = { script: { run: make(null, null) } };
+    })();
+  </script>
+  <script>
+    var currentStudent = (function () { var s = (new URLSearchParams(location.search).get('student') || '').toLowerCase(); return s.indexOf('faith') === 0 ? 'Faith' : s.indexOf('josiah') === 0 ? 'Josiah' : ''; })();
+    var items = [];
+
+    function $(id) { return document.getElementById(id); }
+
+    function make(tag, cls, text) {
+      var node = document.createElement(tag);
+      if (cls) { node.className = cls; }
+      if (text !== undefined) { node.textContent = text; }
+      return node;
+    }
+
+    function show(id) {
+      ['pickerScreen', 'workbookScreen', 'loadingScreen'].forEach(function (s) {
+        $(s).style.display = (s === id) ? 'block' : 'none';
+      });
+    }
+
+    function draftKey(item) { return 'draft_' + item.id; }
+
+    function saveDraft(item, value) {
+      try { localStorage.setItem(draftKey(item), value); } catch (err) {}
+    }
+
+    function readDraft(item) {
+      try { return localStorage.getItem(draftKey(item)) || ''; } catch (err) { return ''; }
+    }
+
+    function clearDraft(item) {
+      try { localStorage.removeItem(draftKey(item)); } catch (err) {}
+    }
+
+    function goBackToPicker() {
+      currentStudent = '';
+      $('headerSubtitle').textContent = '';
+      show('pickerScreen');
+    }
+
+    function chooseStudent(name) {
+      currentStudent = name;
+      loadWorkbook();
+    }
+
+    function loadWorkbook() {
+      show('loadingScreen');
+      $('loadingScreen').textContent = 'Loading...';
+      google.script.run
+        .withSuccessHandler(renderWorkbook)
+        .withFailureHandler(function () {
+          $('loadingScreen').textContent = 'Something went wrong loading your work. Please refresh the page.';
+        })
+        .getWorkbook(currentStudent);
+    }
+
+    function updateProgress() {
+      if (!items.length) { $('progress').textContent = ''; return; }
+      var done = items.filter(function (i) { return i.submitted; }).length;
+      $('progress').textContent = done + ' of ' + items.length + ' lessons submitted';
+    }
+
+    function renderWorkbook(data) {
+      items = data.items;
+      items.forEach(function (item) { item.submitted = !!item.answer && item.status !== 'Redo'; });
+      $('headerSubtitle').textContent = data.todayDisplay;
+
+      var cards = $('cards');
+      cards.innerHTML = '';
+
+      if (!items.length) {
+        cards.appendChild(make('div', 'empty', 'No Easy Peasy lessons are waiting for you yet. Check back after Mom sets up the day.'));
+      }
+
+      items.forEach(function (item) { cards.appendChild(buildCard(item)); });
+      updateProgress();
+      show('workbookScreen');
+    }
+
+    function buildCard(item) {
+      var card = make('div', 'card');
+      var locked = item.status === 'Done';
+
+      if (item.dateLabel) { card.appendChild(make('div', 'dateTag', 'From ' + item.dateLabel)); }
+      card.appendChild(make('div', 'courseLabel', item.course));
+      card.appendChild(make('div', 'assignmentText', item.assignment));
+
+      if (item.link && /^https?:\/\//i.test(item.link)) {
+        var open = make('a', 'openLink', 'OPEN ' + item.course.toUpperCase());
+        open.href = item.link;
+        open.target = '_blank';
+        open.addEventListener('click', function () {
+          google.script.run.logOpened(currentStudent, item.id);
+        });
+        card.appendChild(open);
+      }
+
+      var banner = null;
+
+      if (item.status === 'Redo') {
+        banner = make('div', 'banner redo', 'Mom asked you to take another look' + (item.comment ? ': ' + item.comment : '.'));
+        card.appendChild(banner);
+      }
+
+      if (locked) {
+        card.appendChild(make('div', 'banner done', 'Done and checked' + (item.comment ? ': ' + item.comment : '.')));
+      }
+
+      card.appendChild(make('div', 'prompt', item.prompt));
+
+      var box = make('textarea');
+      box.value = item.answer || readDraft(item);
+      box.disabled = locked;
+      box.addEventListener('input', function () { saveDraft(item, box.value); });
+      card.appendChild(box);
+
+      var status = make('div', 'status');
+      if (item.answeredAt && item.status !== 'Redo') {
+        status.textContent = 'Submitted ' + item.answeredAt + ' ✓';
+        status.className = 'status good';
+      }
+
+      if (!locked) {
+        var btn = make('button', 'submitBtn', item.submitted ? 'Update my answer' : 'Submit this lesson');
+        btn.addEventListener('click', function () { submitCard(item, box, btn, status, banner); });
+        card.appendChild(btn);
+      }
+
+      card.appendChild(status);
+      return card;
+    }
+
+    function submitCard(item, box, btn, status, banner) {
+      if (!box.value.trim()) {
+        status.textContent = 'Type your answer first, then submit.';
+        status.className = 'status warn';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = item.submitted ? 'Update my answer' : 'Submit this lesson';
+
+          if (!res.ok) {
+            status.textContent = res.message;
+            status.className = 'status warn';
+            return;
+          }
+
+          item.submitted = true;
+          btn.textContent = 'Update my answer';
+          status.textContent = 'Submitted ' + res.answeredAt + ' ✓';
+          status.className = 'status good';
+          if (banner && banner.parentNode) { banner.parentNode.removeChild(banner); }
+          clearDraft(item);
+          updateProgress();
+        })
+        .withFailureHandler(function () {
+          btn.disabled = false;
+          btn.textContent = item.submitted ? 'Update my answer' : 'Submit this lesson';
+          status.textContent = 'Could not save. Check your internet and try again. Your answer is still here.';
+          status.className = 'status warn';
+        })
+        .submitLesson(currentStudent, item.id, box.value);
+    }
+
+    if (currentStudent) {
+      loadWorkbook();
+    } else {
+      show('pickerScreen');
+    }
+  </script>
+</body>
+</html>
