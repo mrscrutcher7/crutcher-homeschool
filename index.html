@@ -32,6 +32,9 @@
     .warn { color: #b71c1c; }
     .empty { text-align: center; color: #657789; margin-top: 30px; font-size: 15px; }
     .switchLink { display: block; text-align: center; margin-top: 22px; color: #657789; font-size: 13px; cursor: pointer; }
+    .lessonFrame { margin-top: 12px; }
+    .lessonIframe { width: 100%; height: 70vh; min-height: 420px; border: 1px solid #dce5ef; border-radius: 10px; background: #ffffff; }
+    .newTabLink { display: block; margin-top: 6px; font-size: 13px; color: #2457a7; }
     .loading { text-align: center; margin-top: 30px; color: #657789; }
   </style>
 </head>
@@ -170,13 +173,31 @@
       card.appendChild(make('div', 'assignmentText', item.assignment));
 
       if (item.link && /^https?:\/\//i.test(item.link)) {
-        var open = make('a', 'openLink', 'OPEN ' + item.course.toUpperCase());
+        var label = 'OPEN ' + item.course.toUpperCase() + ' HERE';
+        var open = make('a', 'openLink', label);
         open.href = item.link;
-        open.target = '_blank';
-        open.addEventListener('click', function () {
-          google.script.run.logOpened(currentStudent, item.id);
+        var frameBox = make('div', 'lessonFrame');
+        frameBox.style.display = 'none';
+        var frame = null;
+        open.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (!frame) {
+            frame = document.createElement('iframe');
+            frame.src = item.link;
+            frame.className = 'lessonIframe';
+            var newTab = make('a', 'newTabLink', 'Trouble seeing it? Open it in a new tab');
+            newTab.href = item.link;
+            newTab.target = '_blank';
+            frameBox.appendChild(frame);
+            frameBox.appendChild(newTab);
+            google.script.run.logOpened(currentStudent, item.id);
+          }
+          var showing = frameBox.style.display !== 'none';
+          frameBox.style.display = showing ? 'none' : 'block';
+          open.textContent = showing ? label : 'HIDE THE LESSON';
         });
         card.appendChild(open);
+        card.appendChild(frameBox);
       }
 
       var banner = null;
