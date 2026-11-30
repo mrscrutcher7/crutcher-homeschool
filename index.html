@@ -35,6 +35,11 @@
     .lessonFrame { margin-top: 12px; }
     .lessonIframe { width: 100%; height: 70vh; min-height: 420px; border: 1px solid #dce5ef; border-radius: 10px; background: #ffffff; }
     .newTabLink { display: block; margin-top: 6px; font-size: 13px; color: #2457a7; }
+    .timerRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .startBtn { background: #2e8b57; color: #ffffff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .finishBtn { background: #c0392b; color: #ffffff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .timeNote { font-size: 13px; color: #657789; }
+    .timeNote.running { color: #28784b; font-weight: bold; }
     .loading { text-align: center; margin-top: 30px; color: #657789; }
   </style>
 </head>
@@ -172,6 +177,9 @@
       card.appendChild(make('div', 'courseLabel', item.course));
       card.appendChild(make('div', 'assignmentText', item.assignment));
 
+      var timerRow = make('div', 'timerRow');
+      card.appendChild(timerRow);
+
       if (item.link && /^https?:\/\//i.test(item.link)) {
         var label = 'OPEN ' + item.course.toUpperCase() + ' HERE';
         var open = make('a', 'openLink', label);
@@ -199,6 +207,80 @@
         card.appendChild(open);
         card.appendChild(frameBox);
       }
+
+      var startBtn = make('button', 'startBtn', '▶ Start');
+      var finishBtn = make('button', 'finishBtn', '■ Finish');
+      var timeNote = make('div', 'timeNote');
+      var ticker = null;
+      timerRow.appendChild(startBtn);
+      timerRow.appendChild(finishBtn);
+      timerRow.appendChild(timeNote);
+
+      function clock(ms) {
+        var total = Math.max(0, Math.floor(ms / 1000));
+        var m = Math.floor(total / 60);
+        var s = total % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function refreshTimer() {
+        if (ticker) { clearInterval(ticker); ticker = null; }
+        timeNote.className = 'timeNote';
+
+        if (item.finishedAt) {
+          startBtn.style.display = 'none';
+          finishBtn.style.display = 'none';
+          timeNote.textContent = 'Started ' + item.startedAt + '  •  Finished ' + item.finishedAt + (item.workedMinutes !== null && item.workedMinutes !== undefined ? '  •  ' + item.workedMinutes + ' min' : '');
+        } else if (item.startedMs) {
+          startBtn.style.display = 'none';
+          finishBtn.style.display = locked ? 'none' : 'inline-block';
+          timeNote.className = 'timeNote running';
+          var tick = function () { timeNote.textContent = 'Started ' + item.startedAt + '  •  Working: ' + clock(Date.now() - item.startedMs); };
+          tick();
+          ticker = setInterval(tick, 1000);
+        } else {
+          startBtn.style.display = locked ? 'none' : 'inline-block';
+          finishBtn.style.display = 'none';
+          timeNote.textContent = locked ? '' : 'Press Start when you begin this subject.';
+        }
+      }
+
+      startBtn.addEventListener('click', function () {
+        startBtn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            startBtn.disabled = false;
+            if (!res.ok) { timeNote.textContent = res.message; return; }
+            item.startedMs = res.startedMs;
+            item.startedAt = res.startedAt;
+            refreshTimer();
+            if (typeof open !== 'undefined' && open && typeof frameBox !== 'undefined' && frameBox.style.display === 'none') { open.click(); }
+          })
+          .withFailureHandler(function () {
+            startBtn.disabled = false;
+            timeNote.textContent = 'Could not start. Check your internet and try again.';
+          })
+          .startLesson(currentStudent, item.id);
+      });
+
+      finishBtn.addEventListener('click', function () {
+        finishBtn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            finishBtn.disabled = false;
+            if (!res.ok) { timeNote.textContent = res.message; return; }
+            item.finishedAt = res.finishedAt;
+            item.workedMinutes = res.minutes;
+            refreshTimer();
+          })
+          .withFailureHandler(function () {
+            finishBtn.disabled = false;
+            timeNote.textContent = 'Could not save your finish time. Try again.';
+          })
+          .finishLesson(currentStudent, item.id);
+      });
+
+      refreshTimer();
 
       var banner = null;
 
