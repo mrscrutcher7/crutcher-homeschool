@@ -219,6 +219,9 @@
       if (item.openedAt) { meta.push('Opened ' + item.openedAt); }
       if (item.answeredAt) { meta.push('Submitted ' + item.answeredAt); }
       if (item.minutes !== null) { meta.push(item.minutes + ' min after opening'); }
+      if (item.startedAt) { meta.push('Started ' + item.startedAt); }
+      if (item.finishedAt) { meta.push('Finished ' + item.finishedAt); }
+      if (item.workedMinutes !== null && item.workedMinutes !== undefined) { meta.push(item.workedMinutes + ' min worked'); }
       if (meta.length) { card.appendChild(make('div', 'meta', meta.join('  •  '))); }
 
       if (item.link && /^https?:\/\//i.test(item.link)) {
