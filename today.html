@@ -173,6 +173,12 @@ function load() {
     data = d;
     offset = d.serverNow - Date.now();
     items = d.items;
+    items.forEach(function (it) {
+      var rk = 'ca_redo_' + it.id;
+      var redone = false;
+      try { redone = localStorage.getItem(rk) === '1'; } catch (e) {}
+      if (it.review === 'Redo' && it.finished && !redone) { it.finished = false; it.startedMs = null; it.redo = true; }
+    });
     var key = d.todayKey || '';
     movieDay = String(d.dayOfWeek) === '5' && d.dayOfMonth >= 8 && d.dayOfMonth <= 14;
     movieInfo = MOVIES[key] || null;
@@ -253,6 +259,7 @@ function stepsStrip() {
   var s = el('div', 'steps');
   items.forEach(function (it, i) {
     var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : '') + it.course);
+    if (it.finished) { c.style.cursor = 'pointer'; c.title = 'Look back at ' + it.course; c.onclick = function () { viewDone(i); }; }
     s.appendChild(c);
   });
   if (movieDay) { s.appendChild(el('div', 'chip', '🎬 Movie')); }
@@ -376,6 +383,7 @@ function doFinish(it, box, fb, msg) {
   }).then(function (res) {
     if (!res.ok) { throw new Error(res.message || 'Could not finish.'); }
     it.finished = true;
+    if (it.redo) { try { localStorage.setItem('ca_redo_' + it.id, '1'); } catch (e) {} it.redo = false; }
     it.answer = box.value;
     it.workedMinutes = res.minutes;
     it.finishedAt = res.finishedAt;
@@ -449,6 +457,37 @@ function beginBreak(type, startedMs, resumed) {
       b.style.color = '#2e8b57';
     }
   }, 1000);
+}
+
+function viewDone(i) {
+  var it = items[i];
+  if (!it) { return; }
+  var back = inBreak ? { type: inBreak.type, startedMs: inBreak.startedMs } : null;
+  stopTick();
+  var app = $('app');
+  app.innerHTML = '';
+  app.appendChild(topBlock());
+  var card = el('div', 'card');
+  card.appendChild(el('div', 'course', '👀 Looking back: ' + it.course));
+  card.appendChild(el('div', 'assign', it.assignment));
+  var lm = String(it.assignment || '').match(/Lessons?\s+([0-9]+(?:\s*(?:&|and|–|-|to)\s*[0-9]+)?)/i);
+  if (it.easyPeasy && lm) { card.appendChild(el('div', 'hint', 'This was Lesson ' + lm[1].replace(/\s+/g, ' ') + ' on Easy Peasy.')); }
+  if (it.link && /^https?:\/\//i.test(it.link)) {
+    var lb = el('a', 'linkBtn', 'OPEN ' + it.course.toUpperCase() + ' AGAIN');
+    lb.href = it.link;
+    lb.target = '_blank';
+    card.appendChild(lb);
+  }
+  if (it.answer) {
+    card.appendChild(el('div', 'prompt', 'What you wrote'));
+    card.appendChild(el('div', 'assign', it.answer));
+  }
+  card.appendChild(el('div', 'hint', 'This subject is already turned in. If you need to fix something, ask Mom to send it back to you.'));
+  var bb = el('button', 'bigBtn blue', back ? '↩ Back to my break' : (currentIndex() < items.length ? '↩ Back to ' + items[currentIndex()].course : '↩ Back'));
+  bb.onclick = function () { if (back) { beginBreak(back.type, back.startedMs, true); } else { gotoCurrent(); } };
+  card.appendChild(bb);
+  app.appendChild(card);
+  updateHours();
 }
 
 function renderDone(app) {
