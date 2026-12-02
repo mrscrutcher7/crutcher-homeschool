@@ -69,7 +69,8 @@ var SITE = 'https://mrscrutcher7.github.io/crutcher-homeschool/';
 var SCHOOL_MINUTES = 240;
 var BREAK_MIN = 10;
 var LUNCH_MIN = 30;
-var LUNCH_AFTER = 4;
+var LUNCH_AFTER = 3;
+var LUNCH_HOUR = 12;
 var MIN_ANSWER = 10;
 
 var MOVIES = {
@@ -393,7 +394,12 @@ function afterFinish() {
   if (idx >= items.length) { render(); return; }
   var finishedCount = 0;
   items.forEach(function (i) { if (i.finished) { finishedCount++; } });
-  var lunch = finishedCount === LUNCH_AFTER;
+  var lunchKey = 'ca_lunch_' + student + '_' + ((data && data.todayKey) || '');
+  var hadLunch = false;
+  try { hadLunch = localStorage.getItem(lunchKey) === '1'; } catch (e) {}
+  if (data && data.breaks && data.breaks.some && data.breaks.some(function (b) { return b && b.type === 'Lunch'; })) { hadLunch = true; }
+  var lunch = !hadLunch && (new Date(nowMs()).getHours() >= LUNCH_HOUR || finishedCount >= LUNCH_AFTER);
+  if (lunch) { try { localStorage.setItem(lunchKey, '1'); } catch (e) {} }
   var type = lunch ? 'Lunch' : 'Break';
   var startMs = nowMs();
   api('startBreak', [student, type]).then(function (r) { if (r && r.startedMs && inBreak) { inBreak.startedMs = r.startedMs; } }).catch(function () {});
