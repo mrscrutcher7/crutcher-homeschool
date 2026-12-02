@@ -29,6 +29,7 @@ body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 
 .linkBtn { display: inline-block; margin-top: 12px; background: #2457a7; color: #fff; text-decoration: none; font-weight: bold; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
 .timer { font-size: 36px; font-weight: bold; text-align: center; color: #16264a; margin-top: 14px; font-variant-numeric: tabular-nums; }
 .timerLabel { text-align: center; font-size: 13px; color: #657789; }
+.lessonBanner { margin-top: 12px; background: #fff4d6; border: 2px solid #f0b429; color: #7a4b00; border-radius: 12px; padding: 14px 16px; font-size: 22px; font-weight: 800; text-align: center; }
 iframe { width: 100%; height: 520px; border: 1px solid #c9def5; border-radius: 10px; margin-top: 14px; background: #fff; }
 .prompt { margin-top: 16px; font-size: 15px; font-weight: bold; color: #294e70; }
 textarea { width: 100%; margin-top: 8px; border: 1px solid #c9def5; border-radius: 8px; padding: 10px; font-size: 15px; font-family: Arial, sans-serif; min-height: 110px; resize: vertical; }
@@ -291,6 +292,13 @@ function render() {
   var card = el('div', 'card');
   card.appendChild(el('div', 'course', it.course));
   card.appendChild(el('div', 'assign', it.assignment));
+  var lm = String(it.assignment || '').match(/Lessons?\s+([0-9]+(?:\s*(?:&|and|–|-|to)\s*[0-9]+)?)/i);
+  if (it.easyPeasy && lm) {
+    var lv = /Levels?\s*5-8/i.test(it.assignment) ? ' Do only the part marked Levels 5-8.' : '';
+    var bn = el('div', 'lessonBanner', '📍 Do LESSON ' + lm[1].replace(/\s+/g, ' ') + ' today');
+    card.appendChild(bn);
+    card.appendChild(el('div', 'hint', 'On the Easy Peasy page, scroll down until you see Lesson ' + lm[1].replace(/\s+/g, ' ') + '. Not the lesson Easy Peasy jumps to, not the one you did last time. Only Lesson ' + lm[1].replace(/\s+/g, ' ') + '.' + lv));
+  }
 
   if (it.review === 'Redo') {
     card.appendChild(el('div', 'banner redo', 'Mom asked you to take another look' + (it.comment ? ': ' + it.comment : '.')));
@@ -311,13 +319,7 @@ function render() {
     card.appendChild(tm);
 
     if (hasLink) {
-      if (it.easyPeasy) {
-        var fr = document.createElement('iframe');
-        fr.src = it.link;
-        fr.setAttribute('loading', 'lazy');
-        card.appendChild(fr);
-      }
-      var lb = el('a', 'linkBtn', it.easyPeasy ? 'Lesson not showing? Open it in a new tab' : 'OPEN ' + it.course.toUpperCase() + ' AGAIN');
+      var lb = el('a', 'linkBtn', it.easyPeasy && lm ? 'OPEN EASY PEASY (go to Lesson ' + lm[1].replace(/\s+/g, ' ') + ')' : 'OPEN ' + it.course.toUpperCase() + ' AGAIN');
       lb.href = it.link;
       lb.target = '_blank';
       card.appendChild(lb);
@@ -354,7 +356,7 @@ function render() {
 function doStart(it, hasLink) {
   if (busy) { return; }
   it.startedMs = nowMs();
-  if (hasLink && !it.easyPeasy) { window.open(it.link, '_blank'); }
+  if (hasLink) { window.open(it.link, '_blank'); }
   render();
   api('startLesson', [student, it.id]).then(function (res) {
     if (res && res.ok && res.startedMs) { it.startedMs = res.startedMs; }
