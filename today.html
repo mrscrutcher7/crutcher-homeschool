@@ -182,7 +182,7 @@ function load() {
     var key = d.todayKey || '';
     movieDay = String(d.dayOfWeek) === '5' && d.dayOfMonth >= 8 && d.dayOfMonth <= 14;
     movieInfo = MOVIES[key] || null;
-    if (movieDay && items.length > 1) { items = items.slice(0, items.length - 1); }
+    if (movieDay && items.filter(function (x) { return !x.sentBack; }).length > 1) { items = items.slice(0, items.length - 1); }
     $('sub').textContent = student + ' • ' + d.todayDisplay;
     $('foot').innerHTML = '';
     var a = el('a', '', 'Older lessons');
@@ -258,7 +258,7 @@ function updateHours() {
 function stepsStrip() {
   var s = el('div', 'steps');
   items.forEach(function (it, i) {
-    var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : '') + it.course);
+    var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : (it.sentBack ? '↩️ ' : '')) + it.course + (it.sentBack ? ' (' + it.fromDate + ')' : ''));
     if (it.finished) { c.style.cursor = 'pointer'; c.title = 'Look back at ' + it.course; c.onclick = function () { viewDone(i); }; }
     s.appendChild(c);
   });
@@ -308,7 +308,7 @@ function render() {
   }
 
   if (it.review === 'Redo') {
-    card.appendChild(el('div', 'banner redo', 'Mom asked you to take another look' + (it.comment ? ': ' + it.comment : '.')));
+    card.appendChild(el('div', 'banner redo', (it.fromDate ? 'Sent back from ' + it.fromDate + '. ' : '') + 'Mom asked you to take another look' + (it.comment ? ': ' + it.comment : '.')));
   }
 
   var hasLink = it.link && /^https?:\/\//i.test(it.link);
