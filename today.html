@@ -167,11 +167,42 @@ function showPicker() {
   app.appendChild(row);
 }
 
+var touched = false;
+function cacheKey() { return 'ca_day_' + student; }
+function localDayKey() { var t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 function load() {
-  $('app').innerHTML = '<div class="loading">Loading your day...</div>';
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); } catch (e) {}
+  if (cached && cached.todayKey === localDayKey()) {
+    applyDay(cached, true);
+  } else {
+    $('app').innerHTML = '<div class="loading">Loading your day...</div>';
+  }
   api('getToday', [student]).then(function (d) {
+    try { localStorage.setItem(cacheKey(), JSON.stringify(d)); } catch (e) {}
+    if (touched || busy) { return; }
+    applyDay(d, false);
+  }).catch(function () {
+    if (cached && cached.todayKey === localDayKey()) { return; }
+    $('app').innerHTML = '';
+    var c = el('div', 'card');
+    c.appendChild(el('div', 'assign', 'Something went wrong loading your day. Check your internet and refresh the page.'));
+    $('app').appendChild(c);
+  });
+}
+
+function saveCache() {
+  if (!data) { return; }
+  data.openBreak = inBreak ? { type: inBreak.type, startedMs: inBreak.startedMs } : null;
+  try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch (e) {}
+}
+document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('#app button, #app a, #app .chip')) { touched = true; } }, true);
+document.addEventListener('input', function () { touched = true; }, true);
+
+function applyDay(d, fromCache) {
+  {
     data = d;
-    offset = d.serverNow - Date.now();
+    offset = fromCache ? 0 : d.serverNow - Date.now();
     items = d.items;
     items.forEach(function (it) {
       var rk = 'ca_redo_' + it.id;
@@ -198,12 +229,7 @@ function load() {
       return;
     }
     gotoCurrent();
-  }).catch(function () {
-    $('app').innerHTML = '';
-    var c = el('div', 'card');
-    c.appendChild(el('div', 'assign', 'Something went wrong loading your day. Check your internet and refresh the page.'));
-    $('app').appendChild(c);
-  });
+  }
 }
 
 function currentIndex() {
@@ -365,6 +391,7 @@ function doStart(it, hasLink) {
   it.startedMs = nowMs();
   if (hasLink) { window.open(it.link, '_blank'); }
   render();
+  saveCache();
   api('startLesson', [student, it.id]).then(function (res) {
     if (res && res.ok && res.startedMs) { it.startedMs = res.startedMs; }
   }).catch(function () {});
@@ -377,9 +404,12 @@ function doFinish(it, box, fb, msg) {
   fb.textContent = 'Saving...';
   msg.className = 'msg';
   msg.textContent = '';
-  api('submitLesson', [student, it.id, box.value]).then(function (res) {
-    if (!res.ok) { throw new Error(res.message || 'Could not save.'); }
-    return api('finishLesson', [student, it.id]);
+  api('submitAndFinish', [student, it.id, box.value]).catch(function (e) {
+    if (!/Unknown request/.test(e && e.message)) { throw e; }
+    return api('submitLesson', [student, it.id, box.value]).then(function (r1) {
+      if (!r1.ok) { return r1; }
+      return api('finishLesson', [student, it.id]);
+    });
   }).then(function (res) {
     if (!res.ok) { throw new Error(res.message || 'Could not finish.'); }
     it.finished = true;
@@ -390,6 +420,7 @@ function doFinish(it, box, fb, msg) {
     clearDraft(it);
     busy = false;
     afterFinish();
+    saveCache();
   }).catch(function (e) {
     busy = false;
     fb.disabled = false;
@@ -441,6 +472,7 @@ function beginBreak(type, startedMs, resumed) {
     stopTick();
     api('endBreak', [student]).catch(function () {});
     gotoCurrent();
+    saveCache();
   };
   card.appendChild(btn);
   app.appendChild(card);
