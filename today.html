@@ -233,8 +233,17 @@ function applyDay(d, fromCache) {
 }
 
 function currentIndex() {
-  for (var i = 0; i < items.length; i++) { if (!items[i].finished) { return i; } }
+  for (var i = 0; i < items.length; i++) { if (!items[i].finished && !items[i].sentBack) { return i; } }
+  for (var j = 0; j < items.length; j++) { if (!items[j].finished) { return j; } }
   return items.length;
+}
+
+function openSentBack(i) {
+  stopTick();
+  inBreak = null;
+  idx = i;
+  render();
+  window.scrollTo(0, 0);
 }
 
 function gotoCurrent() {
@@ -282,14 +291,30 @@ function updateHours() {
 }
 
 function stepsStrip() {
+  var wrap = document.createDocumentFragment();
   var s = el('div', 'steps');
+  var back = el('div', 'steps');
+  var backCount = 0;
   items.forEach(function (it, i) {
-    var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : (it.sentBack ? '↩️ ' : '')) + it.course + (it.sentBack ? ' (' + it.fromDate + ')' : ''));
+    if (it.sentBack && !it.finished) {
+      if (!backCount) { back.appendChild(el('div', 'chip', '↩️ Sent back to fix — tap one:')); }
+      backCount++;
+      var b = el('div', 'chip' + (i === idx && !inBreak ? ' now' : ''), it.course + ' (' + it.fromDate + ')');
+      b.style.cursor = 'pointer';
+      b.style.border = '2px solid #d97706';
+      b.title = 'Open ' + it.course;
+      b.onclick = function () { openSentBack(i); };
+      back.appendChild(b);
+      return;
+    }
+    var c = el('div', 'chip' + (it.finished ? ' done' : (i === idx && !inBreak ? ' now' : '')), (it.finished ? '✅ ' : '') + it.course + (it.sentBack ? ' (' + it.fromDate + ')' : ''));
     if (it.finished) { c.style.cursor = 'pointer'; c.title = 'Look back at ' + it.course; c.onclick = function () { viewDone(i); }; }
     s.appendChild(c);
   });
   if (movieDay) { s.appendChild(el('div', 'chip', '🎬 Movie')); }
-  return s;
+  wrap.appendChild(s);
+  if (backCount) { wrap.appendChild(back); }
+  return wrap;
 }
 
 function topBlock() {
@@ -335,6 +360,11 @@ function render() {
 
   if (it.review === 'Redo') {
     card.appendChild(el('div', 'banner redo', (it.fromDate ? 'Sent back from ' + it.fromDate + '. ' : '') + 'Mom asked you to take another look' + (it.comment ? ': ' + it.comment : '.')));
+    if (it.sentBack && currentIndex() !== idx) {
+      var bk = el('button', 'bigBtn blue', '← Back to today\'s lessons');
+      bk.onclick = function () { gotoCurrent(); window.scrollTo(0, 0); };
+      card.appendChild(bk);
+    }
   }
 
   var hasLink = it.link && /^https?:\/\//i.test(it.link);
